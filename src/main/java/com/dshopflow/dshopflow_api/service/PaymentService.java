@@ -3,11 +3,14 @@ package com.dshopflow.dshopflow_api.service;
 
 import com.dshopflow.dshopflow_api.dto.CheckoutRequest;
 import com.dshopflow.dshopflow_api.dto.CheckoutResponse;
+import com.dshopflow.dshopflow_api.exception.BusinessRuleException;
+import com.dshopflow.dshopflow_api.exception.ResourceNotFoundException;
 import com.dshopflow.dshopflow_api.model.Order;
 import com.dshopflow.dshopflow_api.model.OrderStatus;
 import com.dshopflow.dshopflow_api.model.PaymentStatus;
 import com.dshopflow.dshopflow_api.repository.OrderRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,15 +32,19 @@ public class PaymentService {
         //Step 1- fetch order scoped to this shop
         Order order = orderRepository
                 .findByIdAndShopId(request.getOrderId(), shopId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Order not found: "));
 
         //validate before proceeding
         if(order.getPaymentStatus() == PaymentStatus.PAID) {
-            throw new RuntimeException("Order is already paid");
+            throw new BusinessRuleException("Order is already paid", HttpStatus.CONFLICT);
+
         }
 
         if(order.getOrderItems() == null || order.getOrderItems().isEmpty()){
-            throw new RuntimeException("Order has no order items");
+            throw new BusinessRuleException(
+                    "Order has no items",
+                    HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         //generate mock session
@@ -61,7 +68,8 @@ public class PaymentService {
         //step 1 find order by session ID
         Order order = orderRepository
                 .findByStripeSessionId(sessionId)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Order not found for session: " + sessionId));
 
         //step 2 - idempotency check
         if(order.getPaymentStatus() == PaymentStatus.PAID) {

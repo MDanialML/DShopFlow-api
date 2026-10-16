@@ -1,5 +1,6 @@
 package com.dshopflow.dshopflow_api.service;
 
+import com.dshopflow.dshopflow_api.exception.ResourceNotFoundException;
 import com.dshopflow.dshopflow_api.model.Product;
 import com.dshopflow.dshopflow_api.model.Shop;
 import com.dshopflow.dshopflow_api.repository.ProductRepository;
@@ -25,12 +26,14 @@ public class ProductService {
 
     public Product getProductById(Long id, Long  shopId) {
         return productRepository.findByIdAndShopId(id, shopId)
-                .orElseThrow(() -> new RuntimeException("Product with id " + id + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Product not found: " + id));
     }
 
     public  Product createProduct(Product product, Long shopId) {
         Shop shop = shopRepository.findById(shopId)
-                .orElseThrow(() -> new RuntimeException("Shop with id " + shopId + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Shop not found: " + shopId));
         product.setShop(shop);
         product.setCreatedAt(LocalDateTime.now());
         product.setIsActive(true);

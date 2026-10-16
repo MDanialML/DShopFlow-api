@@ -3,6 +3,8 @@ package com.dshopflow.dshopflow_api.service;
 import com.dshopflow.dshopflow_api.dto.AuthResponse;
 import com.dshopflow.dshopflow_api.dto.LoginRequest;
 import com.dshopflow.dshopflow_api.dto.RegisterRequest;
+import com.dshopflow.dshopflow_api.exception.DuplicateResourceException;
+import com.dshopflow.dshopflow_api.exception.InvalidCredentialsException;
 import com.dshopflow.dshopflow_api.model.Shop;
 import com.dshopflow.dshopflow_api.model.User;
 import com.dshopflow.dshopflow_api.model.UserRole;
@@ -36,7 +38,7 @@ public class AuthService {
 
         // check email not already taken
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email already registered");
+            throw new DuplicateResourceException("Email already registered");
         }
 
         // create the shop first
@@ -76,12 +78,12 @@ public class AuthService {
         // find user by email
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("Invalid credentials"));
+                        new InvalidCredentialsException("Invalid credentials"));
 
         // verify password
         if (!passwordEncoder.matches(request.getPassword(),
                 user.getPasswordHash())) {
-            throw new RuntimeException("Invalid credentials");
+            throw new InvalidCredentialsException("Invalid credentials");
         }
 
         // generate token
